@@ -1,10 +1,10 @@
 # kGallery Flutter Package — Project Reference
 
-**Package**: `k_gallery` v1.0.1  
+**Package**: `k_gallery` v1.2.0  
 **Type**: Flutter package (pub.dev publishable)  
 **Purpose**: Telegram-style media gallery viewer (images, video, audio) with pinch-zoom, thumbnail strip, swipe-dismiss, text overlay  
 **Repo**: https://github.com/vishalbaps/kGallery  
-**Requirements**: Flutter >=3.10.0, Dart SDK >=3.0.0 <4.0.0
+**Requirements**: Flutter >=3.35.0, Dart SDK >=3.9.0 <4.0.0
 
 ---
 
@@ -161,7 +161,7 @@ static const minTextPanelHeight = 70.0
 ---
 
 ## Toolchain
-- Flutter is pinned to 3.50.3 in `.fvmrc`; run everything as `fvm flutter ...` / `fvm dart ...`. This only affects developing this repo: the package still supports Flutter >=3.10.0.
+- Flutter is pinned to 3.50.3 in `.fvmrc`; run everything as `fvm flutter ...` / `fvm dart ...`. This only affects developing this repo: the package supports Flutter >=3.35.0 (`json_annotation` 4.11 needs Dart 3.9).
 - Xcode 27 needs iOS deployment target >= 15 and a Flutter with the single-arch `lipo -verify_arch` check (3.38.8 fails simulator builds; 3.44.9+ is fine).
 - Flutter 3.50 needs Gradle 9 / AGP 9 / Kotlin 2.4 for Android. `android.r8.proguardAndroidTxt.disallowed=false` in `example/android/gradle.properties` is there for `flutter_inappwebview_android` 1.1.3 (from `youtube_player_flutter` 9); host apps on AGP 9 need it too.
 

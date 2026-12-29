@@ -28,10 +28,10 @@ A high-performance, premium, and fully-featured media gallery viewer for Flutter
 - 💬 **YouTube Captions**: Captions start off, even for videos whose uploader set them on by default. Opt in to a CC button that lets the viewer turn them on or off (inline and fullscreen) with `showYoutubeCaptionToggle: true`, or start with captions on via `youtubeCaptionsEnabled: true`.
 - 🔍 **Pinch-to-Zoom**: Advanced image viewing with tap-centered double-tap zoom and smooth pinch gestures (up to 8×).
 - 🧬 **Base64 Images**: Render inline `data:image/...;base64,...` URIs anywhere an image appears — no network request, no model changes.
-- 🎞️ **Thumbnail Strip**: Animated, haptic-enabled thumbnail strip with a live seekbar for quick navigation.
+- 🎞️ **Thumbnail Strip**: Animated, haptic-enabled thumbnail strip with a live seekbar for quick navigation. Hidden on phones in landscape to leave room for the photo; keep it with `showThumbnailsInLandscape: true`.
 - 🖐️ **Swipe-to-Dismiss**: Natural swipe gesture to exit the gallery — flick **up or down** — with an Apple Photos–style fly-away and dynamic background fading.
 - 📝 **Draggable Info Panel**: Overlays for titles and descriptions that can be expanded or collapsed.
-- 📱 **Adaptive Layout**: Optimized for both mobile phones and tablets.
+- 📱 **Adaptive Layout**: Optimized for phones and tablets, in portrait and landscape. Text and controls stay clear of the Dynamic Island, notch, and camera cutouts.
 - 🎬 **Video/Audio Controls**: Integrated seekbar and playback controls powered by `media_kit`.
 - 🔆 **Screen Stays On During Playback**: While a video or YouTube item plays, the screen won't dim or auto-lock; it returns to normal as soon as playback pauses, ends, or the gallery closes. Opt out with `keepScreenOnWhilePlaying: false`.
 - 🌐 **Connectivity Aware**: Checks for internet before playing remote media, and shows a theme-aware **offline placeholder** when a remote item can't load — auto-reloading when the user returns to it. Fully replaceable via `offlineBuilder`.
@@ -39,11 +39,13 @@ A high-performance, premium, and fully-featured media gallery viewer for Flutter
 
 ## 🚀 Getting Started
 
+Requires Flutter 3.35 (Dart 3.9) or later.
+
 ### 1. Add dependency
 
 ```yaml
 dependencies:
-  k_gallery: ^1.1.6
+  k_gallery: ^1.2.0
 ```
 
 ### 2. Platform Setup
@@ -51,8 +53,8 @@ dependencies:
 #### Video / Audio (media_kit)
 
 Follow the [media_kit native setup](https://github.com/media-kit/media-kit#getting-started) for your target platforms:
-- **Android**: `minSdkVersion` 19 or higher in `android/app/build.gradle` (required by the YouTube WebView, `flutter_inappwebview`).
-- **iOS**: Deployment target 12.0 or higher (also required by `flutter_inappwebview`). No extra steps beyond media_kit's own requirements.
+- **Android**: `minSdk` 24 or higher, which is Flutter's own default (`flutter.minSdkVersion`).
+- **iOS**: Deployment target 13.0 or higher, or 15.0 when you build with Xcode 27. No extra steps beyond media_kit's own requirements.
 - **macOS / Windows / Linux**: Link the native libraries as described in the media_kit docs.
 
 #### YouTube (flutter_inappwebview)
@@ -71,6 +73,14 @@ On **Android**, internet permission is required (typically already present in mo
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>
+```
+
+Add it to `android/app/src/main/AndroidManifest.xml`. New Flutter projects only have it in the debug and profile manifests, so without it release builds can't load any remote media.
+
+If your app uses **Android Gradle Plugin 9**, also add this to `android/gradle.properties`. The current `flutter_inappwebview` still uses a ProGuard file that AGP 9 rejects by default:
+
+```properties
+android.r8.proguardAndroidTxt.disallowed=false
 ```
 
 
@@ -158,6 +168,21 @@ When captions are on, the gallery picks the `youtubeCaptionLanguage` track if th
 
 When enabled, the CC button appears on every YouTube video, including videos without captions, where turning them on shows nothing. YouTube's player API doesn't list auto-generated tracks, so it can't tell a video without captions from one that has only auto-generated captions.
 
+### Landscape on phones
+
+In landscape, phones hide the thumbnail strip so the photo and its caption get the limited height. The top bar, caption, and seekbar stay, and a tap still hides everything. For videos and YouTube, the fullscreen button moves to the end of the seekbar row. Portrait and tablets always show the thumbnails.
+
+To keep the thumbnails in landscape too:
+
+```dart
+KGallery.show(
+  context,
+  contentList: items,
+  initialIndex: 0,
+  showThumbnailsInLandscape: true,
+);
+```
+
 ### Keeping the screen on during playback
 
 While a video or YouTube item is playing (inline or fullscreen), the gallery keeps the device screen from dimming or auto-locking. The screen returns to its normal auto-lock timeout as soon as playback pauses, ends, or fails, the item is swiped away, or the gallery closes. Images and audio never keep the screen on.
@@ -172,6 +197,10 @@ KGallery.show(
   keepScreenOnWhilePlaying: false,
 );
 ```
+
+## ⬆️ Migrating to 1.2.0
+
+No code changes are needed, but phones in landscape now hide the thumbnail strip. Pass `showThumbnailsInLandscape: true` to keep the previous behavior (see [Landscape on phones](#landscape-on-phones)).
 
 ## ⬆️ Migrating to 1.1.0
 
@@ -214,7 +243,7 @@ Navigator.of(context).push(
 | `progressWidget` | `Widget?` | `CircularProgressIndicator` | Loading indicator for full-size media items. |
 | `thumbProgressWidget` | `Widget?` | Shimmer effect | Loading indicator for thumbnails in the strip. |
 | `enableZoom` | `bool` | `true` | Enable pinch-to-zoom and double-tap zoom on images. |
-| `enableSwipeToDismiss` | `bool` | `true` | Enable swipe-down-to-exit gesture. |
+| `enableSwipeToDismiss` | `bool` | `true` | Enable swiping up or down to close the gallery. |
 | `enableHapticFeedback` | `bool` | `true` | Haptic feedback when tapping thumbnails. |
 | `leading` | `Widget?` | Back arrow | Custom leading widget in the top bar. |
 | `title` | `String?` | — | Custom title displayed in the top bar. |
@@ -242,8 +271,8 @@ Navigator.of(context).push(
 | `textPanelGradientEndColor` | `null` → `Colors.transparent` | Top color of the title/description panel gradient — the end that fades out over the media. |
 | `seekbarActiveColor` | `Colors.white` | Played portion and thumb color of the seekbar. |
 | `seekbarInactiveColor` | `Colors.white30` | Buffered/unplayed portion color of the seekbar. |
-| `mobileThumbnailHeight` | `90` | Thumbnail strip height on phones (dp). |
-| `tabletThumbnailHeight` | `110` | Thumbnail strip height on tablets (dp). |
+| `mobileThumbnailHeight` | `90` | Not applied yet: the strip is always 90 dp high on phones. |
+| `tabletThumbnailHeight` | `110` | Not applied yet: the strip is always 110 dp high on tablets. |
 | `titleTextStyle` | — | Text style for item titles in the info panel. |
 | `descriptionTextStyle` | — | Text style for item descriptions in the info panel. |
 | `counterTextStyle` | — | Text style for the `1 / N` counter in the top bar. |
