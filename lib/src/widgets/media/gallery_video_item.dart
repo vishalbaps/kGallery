@@ -20,6 +20,9 @@ class GalleryVideoItem extends StatefulWidget {
   final GalleryItem item;
   final int index;
   final ValueNotifier<Player?> activePlayerNotifier;
+
+  /// Where this item publishes its landscape seekbar buttons while active.
+  final ValueNotifier<WidgetBuilder?> seekbarActionsNotifier;
   final GalleryBloc galleryBloc;
   final GalleryOfflineBuilder? offlineBuilder;
   final GalleryTheme? theme;
@@ -32,6 +35,7 @@ class GalleryVideoItem extends StatefulWidget {
     required this.item,
     required this.index,
     required this.activePlayerNotifier,
+    required this.seekbarActionsNotifier,
     required this.galleryBloc,
     this.offlineBuilder,
     this.theme,
@@ -95,6 +99,7 @@ class _GalleryVideoItemState extends State<GalleryVideoItem> with GalleryUIHideM
     });
 
     widget.activePlayerNotifier.value = p;
+    widget.seekbarActionsNotifier.value = _buildSeekbarActions;
 
     p.open(Media(widget.item.url), play: false);
     _playWithConnectivityCheck();
@@ -118,12 +123,15 @@ class _GalleryVideoItemState extends State<GalleryVideoItem> with GalleryUIHideM
     p.dispose();
 
     final notifier = widget.activePlayerNotifier;
+    final actions = widget.seekbarActionsNotifier;
     if (fromDispose) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (notifier.value == p) notifier.value = null;
+        if (actions.value == _buildSeekbarActions) actions.value = null;
       });
     } else {
       if (notifier.value == p) notifier.value = null;
+      if (actions.value == _buildSeekbarActions) actions.value = null;
       if (mounted) setState(() {});
     }
   }
@@ -294,6 +302,19 @@ class _GalleryVideoItemState extends State<GalleryVideoItem> with GalleryUIHideM
           );
         },
       ),
+    );
+  }
+
+  /// Fullscreen button for the seekbar row, used in landscape.
+  Widget _buildSeekbarActions(BuildContext context) {
+    final p = _player;
+    if (p == null) return const SizedBox.shrink();
+    return GalleryMediaKitFullscreenButton(
+      key: ObjectKey(p),
+      player: p,
+      galleryBloc: widget.galleryBloc,
+      onTap: _enterFullscreen,
+      inSeekbar: true,
     );
   }
 

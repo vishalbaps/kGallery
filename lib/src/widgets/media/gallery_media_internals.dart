@@ -132,6 +132,9 @@ class GalleryMediaLoader extends StatelessWidget {
 
 /// Shared rendering for the fullscreen button — positions itself inside
 /// the visible video frame computed from [videoAspect] and screen aspect.
+///
+/// Portrait only: in landscape the frame's bottom corner is under the seekbar,
+/// so [GallerySeekbarFullscreenButton] in the seekbar row is used instead.
 class GalleryFullscreenButton extends StatelessWidget {
   final double videoAspect;
   final GalleryBloc galleryBloc;
@@ -152,6 +155,7 @@ class GalleryFullscreenButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
+    if (screenSize.width > screenSize.height) return const SizedBox.shrink();
     final double screenAspect = screenSize.width / screenSize.height;
     final double renderedH = videoAspect >= screenAspect ? screenSize.width / videoAspect : screenSize.height;
     final double renderedW = videoAspect >= screenAspect ? screenSize.width : screenSize.height * videoAspect;
@@ -205,6 +209,43 @@ class GalleryFullscreenButton extends StatelessWidget {
   }
 }
 
+/// Fullscreen button at the end of the seekbar row, used in landscape.
+class GallerySeekbarFullscreenButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  /// See [GalleryFullscreenButton.leading].
+  final Widget? leading;
+
+  const GallerySeekbarFullscreenButton({
+    super.key,
+    required this.onTap,
+    this.leading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: 8),
+        if (leading != null) leading!,
+        Semantics(
+          button: true,
+          label: 'Fullscreen',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: const Padding(
+              padding: EdgeInsets.all(8),
+              child: Icon(Icons.fullscreen, color: Colors.white, size: 24),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Fullscreen button for media_kit video. Hidden for vertical videos.
 ///
 /// Subscribes once to the player's width/height streams and stores the
@@ -215,11 +256,15 @@ class GalleryMediaKitFullscreenButton extends StatefulWidget {
   final GalleryBloc galleryBloc;
   final VoidCallback onTap;
 
+  /// Renders the seekbar-row version instead of the one over the video frame.
+  final bool inSeekbar;
+
   const GalleryMediaKitFullscreenButton({
     super.key,
     required this.player,
     required this.galleryBloc,
     required this.onTap,
+    this.inSeekbar = false,
   });
 
   @override
@@ -259,6 +304,9 @@ class _GalleryMediaKitFullscreenButtonState extends State<GalleryMediaKitFullscr
     final w = _width;
     final h = _height;
     if (w == null || h == null || w <= h) return const SizedBox.shrink();
+    if (widget.inSeekbar) {
+      return GallerySeekbarFullscreenButton(onTap: widget.onTap);
+    }
     return GalleryFullscreenButton(
       videoAspect: w / h,
       galleryBloc: widget.galleryBloc,

@@ -145,6 +145,13 @@ class KGallery extends StatefulWidget {
   /// a video without captions apart from one with only auto-generated ones.
   final bool showYoutubeCaptionToggle;
 
+  /// Whether the thumbnail strip is shown on phones in landscape. Defaults to
+  /// `false`, which leaves the limited height to the photo and its caption.
+  ///
+  /// Only the thumbnails are hidden: the top bar, caption, and video/audio
+  /// seekbar stay. Portrait and tablets always show the strip.
+  final bool showThumbnailsInLandscape;
+
   /// Creates a [KGallery] widget.
   ///
   /// [contentList] must not be empty.
@@ -171,6 +178,7 @@ class KGallery extends StatefulWidget {
     this.youtubeCaptionsEnabled = false,
     this.youtubeCaptionLanguage = 'en',
     this.showYoutubeCaptionToggle = false,
+    this.showThumbnailsInLandscape = false,
   })
       : assert(contentList.length > 0, 'contentList must not be empty'),
         assert(
@@ -238,6 +246,7 @@ class KGallery extends StatefulWidget {
     bool youtubeCaptionsEnabled = false,
     String youtubeCaptionLanguage = 'en',
     bool showYoutubeCaptionToggle = false,
+    bool showThumbnailsInLandscape = false,
     Duration transitionDuration = const Duration(milliseconds: 250),
   }) {
     return Navigator.of(context).push<int>(
@@ -272,6 +281,7 @@ class KGallery extends StatefulWidget {
                 youtubeCaptionsEnabled: youtubeCaptionsEnabled,
                 youtubeCaptionLanguage: youtubeCaptionLanguage,
                 showYoutubeCaptionToggle: showYoutubeCaptionToggle,
+                showThumbnailsInLandscape: showThumbnailsInLandscape,
               ),
             ),
       ),
@@ -289,6 +299,11 @@ class _KGalleryState extends State<KGallery> with TickerProviderStateMixin {
   final ValueNotifier<Player?> activePlayerNotifier = ValueNotifier(null);
   final ValueNotifier<YoutubePlayerController?> activeYoutubeNotifier =
   ValueNotifier(null);
+
+  /// Buttons the active video or YouTube item shows in the seekbar row while
+  /// in landscape (fullscreen, captions).
+  final ValueNotifier<WidgetBuilder?> _seekbarActionsNotifier =
+      ValueNotifier(null);
 
   /// Caption state for every YouTube item in this gallery session, toggled by
   /// the CC button. Starts from [KGallery.youtubeCaptionsEnabled].
@@ -360,9 +375,20 @@ class _KGalleryState extends State<KGallery> with TickerProviderStateMixin {
             .of(context)
             .size
             .shortestSide >= 600;
-        final double thumbnailStripHeight = isTablet ? 110 : 90;
+        final bool showThumbnails = isTablet ||
+            widget.showThumbnailsInLandscape ||
+            MediaQuery.of(context).orientation == Orientation.portrait;
+        final double thumbnailStripHeight =
+            showThumbnails ? (isTablet ? 110 : 90) : 0;
         final double topBarHeight = isTablet ? 80 : 56;
-        final double horizontalPadding = isTablet ? 32 : 16;
+        // In landscape the Dynamic Island, notch or camera cutout sits on a
+        // side edge, so text and buttons must clear the side safe areas.
+        final EdgeInsets safeArea = MediaQuery.of(context).padding;
+        final double sideMargin = isTablet ? 32 : 16;
+        final EdgeInsets horizontalPadding = EdgeInsets.only(
+          left: safeArea.left + sideMargin,
+          right: safeArea.right + sideMargin,
+        );
 
         return ValueListenableBuilder<YoutubePlayerController?>(
           valueListenable: activeYoutubeNotifier,
@@ -405,6 +431,7 @@ class _KGalleryState extends State<KGallery> with TickerProviderStateMixin {
                             enableSwipeToDismiss: widget.enableSwipeToDismiss,
                             activePlayerNotifier: activePlayerNotifier,
                             activeYoutubeNotifier: activeYoutubeNotifier,
+                            seekbarActionsNotifier: _seekbarActionsNotifier,
                             onClose: widget.onClose,
                             offlineBuilder: widget.offlineBuilder,
                             theme: _effectiveTheme,
@@ -444,11 +471,13 @@ class _KGalleryState extends State<KGallery> with TickerProviderStateMixin {
 
                           // Adaptive Thumbnail Strip (Persistent on bottom)
                           GalleryThumbnailStrip(
+                            showThumbnails: showThumbnails,
                             enableHapticFeedback: widget.enableHapticFeedback,
                             pageController: _pageController,
                             thumbProgressWidget: _effectiveThumbProgressWidget,
                             activePlayerNotifier: activePlayerNotifier,
                             activeYoutubeNotifier: activeYoutubeNotifier,
+                            seekbarActionsNotifier: _seekbarActionsNotifier,
                             theme: _effectiveTheme,
                             cacheManager: widget.cacheManager,
                           ),
@@ -505,7 +534,7 @@ class _KGalleryState extends State<KGallery> with TickerProviderStateMixin {
 
 class _GalleryTopBar extends StatelessWidget {
   final double topBarHeight;
-  final double horizontalPadding;
+  final EdgeInsets horizontalPadding;
   final Widget? leading;
   final String? title;
   final Widget Function(BuildContext, int, List<GalleryItem>)?
@@ -569,13 +598,11 @@ class _GalleryTopBar extends StatelessWidget {
                     .of(context)
                     .padding
                     .top,
-              padding: EdgeInsets.only(
+              padding: horizontalPadding.copyWith(
                 top: MediaQuery
                       .of(context)
                       .padding
                       .top,
-                left: horizontalPadding,
-                right: horizontalPadding,
               ),
               decoration: BoxDecoration(color: theme.appBarColor),
               child: Row(
@@ -602,7 +629,7 @@ class _GalleryOverlayLayer extends StatelessWidget {
   final PageController pageController;
   final double thumbnailStripHeight;
   final double topBarHeight;
-  final double horizontalPadding;
+  final EdgeInsets horizontalPadding;
   final GlobalKey textContentKey;
   final ValueNotifier<Player?> activePlayerNotifier;
   final ValueNotifier<YoutubePlayerController?> activeYoutubeNotifier;
@@ -705,7 +732,7 @@ class _GalleryOverlayLayer extends StatelessWidget {
 class _GalleryTextPanel extends StatelessWidget {
   final GalleryItem item;
   final double textPanelHeight;
-  final double horizontalPadding;
+  final EdgeInsets horizontalPadding;
   final BoxConstraints constraints;
   final double topBarHeight;
   final double thumbnailStripHeight;
@@ -809,7 +836,7 @@ class _GalleryTextPanel extends StatelessWidget {
             duration: const Duration(milliseconds: 50),
             height: textPanelHeight,
             width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            padding: horizontalPadding,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.bottomCenter,

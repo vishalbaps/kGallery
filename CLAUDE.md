@@ -1,10 +1,10 @@
 # kGallery Flutter Package — Project Reference
 
-**Package**: `k_gallery` v1.0.1  
+**Package**: `k_gallery` v1.2.0  
 **Type**: Flutter package (pub.dev publishable)  
 **Purpose**: Telegram-style media gallery viewer (images, video, audio) with pinch-zoom, thumbnail strip, swipe-dismiss, text overlay  
 **Repo**: https://github.com/vishalbaps/kGallery  
-**Requirements**: Flutter >=3.10.0, Dart SDK >=3.0.0 <4.0.0
+**Requirements**: Flutter >=3.35.0, Dart SDK >=3.9.0 <4.0.0
 
 ---
 
@@ -64,7 +64,8 @@ kGallery/
 
 ### `KGallery` (main widget)
 - **Required**: `List<GalleryItem> contentList`, `int initialIndex`
-- **Optional**: `progressWidget`, `thumbProgressWidget`, `enableZoom` (true), `enableSwipeToDismiss` (true), `enableHapticFeedback` (true), `leading`, `title`, `noInternetMessage`, `offlineBuilder` (`GalleryOfflineBuilder?`), `onIndexChanged(int)`, `onClose(int)`, `theme`, `actionMenuBuilder(BuildContext, int, List<GalleryItem>)`, `cacheManager` (`BaseCacheManager?`), `memCacheWidth` (`int?`), `keepScreenOnWhilePlaying` (true), `youtubeCaptionsEnabled` (false), `youtubeCaptionLanguage` ('en'), `showYoutubeCaptionToggle` (false)
+- **Optional**: `progressWidget`, `thumbProgressWidget`, `enableZoom` (true), `enableSwipeToDismiss` (true), `enableHapticFeedback` (true), `leading`, `title`, `noInternetMessage`, `offlineBuilder` (`GalleryOfflineBuilder?`), `onIndexChanged(int)`, `onClose(int)`, `theme`, `actionMenuBuilder(BuildContext, int, List<GalleryItem>)`, `cacheManager` (`BaseCacheManager?`), `memCacheWidth` (`int?`), `keepScreenOnWhilePlaying` (true), `youtubeCaptionsEnabled` (false), `youtubeCaptionLanguage` ('en'), `showYoutubeCaptionToggle` (false), `showThumbnailsInLandscape` (false)
+- **Landscape layout**: On phones in landscape the thumbnail strip is hidden unless `showThumbnailsInLandscape`; `GalleryThumbnailStrip` stays mounted (`showThumbnails: false`) because it also hosts the seekbar. The caption, top bar and seekbar add `MediaQuery.padding.left/right` to clear the Dynamic Island/notch/cutout. In landscape the active video/YouTube item publishes its fullscreen/CC buttons through `seekbarActionsNotifier` and the strip renders them at the end of the seekbar row; `GalleryFullscreenButton` (over the video) is portrait only. Tests: `test/landscape_layout_test.dart`, `test/seekbar_fullscreen_button_test.dart`.
 - **YouTube captions**: Session state is a `ValueNotifier<bool>` in `_KGalleryState` (`_youtubeCaptions`, seeded from `youtubeCaptionsEnabled`), threaded `KGallery` → `GalleryImageViewer` → `GalleryYoutubeItem` → `GalleryYoutubeFullscreenRoute`. `YoutubePlayerFlags.enableCaption` (`cc_load_policy`) can't force captions off and is fixed per controller, so `GalleryYoutubeItem` evaluates `youtubeCaptionsScript` (`lib/src/utils/youtube_captions.dart`) in every WebView once it's ready (identity-tracked: each fullscreen enter/exit is a new WebView) and on every toggle. The script hooks `onApiChange` and the first `playing` state per WebView. Verified on an Android emulator: off must clear the `track` option because `unloadModule` leaves the module listed; `tracklist` omits auto-generated tracks, so the CC button is never hidden, and a missing language falls back to an unload+load reload, which makes YouTube select its default track. CC button: `GalleryYoutubeCaptionsButton` in `gallery_media_internals.dart`, shown inline via `GalleryFullscreenButton.leading`. Tests: `test/youtube_captions_test.dart`.
 - **Screen wakelock**: `GalleryWakelock` (`lib/src/utils/gallery_wakelock.dart`, internal) is the only code that calls `WakelockPlus`: a static owner set where each playing video/YouTube item acquires with its `State` as owner and releases on pause/end/error/deactivate/dispose; `KGallery.dispose` calls `releaseAll()` as a safety net. media_kit's `Video` is built with `wakelock: false` because its own static counter would disable a wakelock a YouTube item still needs. Never disables a wakelock the host already held. YouTube uses `youtubeIsActivelyPlaying()` (v9 leaves `isPlaying` true after end/error) plus a timed hold across the fullscreen WebView swap. Tests: `test/gallery_wakelock_test.dart` (fake `WakelockPlusPlatformInterface`).
 - **Offline placeholder**: When a remote item (image/video/audio/YouTube) can't load while offline, the viewer shows `GalleryOfflineView` (icon + title + subtitle, adapts to dark/light background) — or a custom widget via `offlineBuilder`. No retry button; the item reloads automatically when revisited after connectivity returns. Backed by `ConnectivityService` (singleton over `connectivity_plus`, `lib/src/utils/connectivity_service.dart`) and BLoC `offlineItems` state. `ConnectivityService`, `GalleryOfflineView`, and the `GalleryOfflineBuilder` typedef are re-exported from `lib/k_gallery.dart`.
@@ -156,6 +157,13 @@ static const minTextPanelHeight = 70.0
 - Grid: 6 cols (≥800dp), 5 cols (≥600dp), 3 cols (phone)
 - Navigation: go_router with a single `/k_gallery_demo` grid route; tapping a grid item opens the gallery via `KGallery.show(...)` (imperative transparent route — no separate detail route/widget)
 - Hero animations between grid thumbnails and gallery
+
+---
+
+## Toolchain
+- Flutter is pinned to 3.50.3 in `.fvmrc`; run everything as `fvm flutter ...` / `fvm dart ...`. This only affects developing this repo: the package supports Flutter >=3.35.0 (`json_annotation` 4.11 needs Dart 3.9).
+- Xcode 27 needs iOS deployment target >= 15 and a Flutter with the single-arch `lipo -verify_arch` check (3.38.8 fails simulator builds; 3.44.9+ is fine).
+- Flutter 3.50 needs Gradle 9 / AGP 9 / Kotlin 2.4 for Android. `android.r8.proguardAndroidTxt.disallowed=false` in `example/android/gradle.properties` is there for `flutter_inappwebview_android` 1.1.3 (from `youtube_player_flutter` 9); host apps on AGP 9 need it too.
 
 ---
 

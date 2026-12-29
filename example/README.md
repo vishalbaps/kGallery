@@ -1,16 +1,11 @@
-# example
+# kGallery example
 
-A new Flutter project.
+A demo of [`k_gallery`](https://pub.dev/packages/k_gallery): a grid of 100 items (videos, audio, YouTube, a base64 image, and network photos) that opens the gallery with `KGallery.show(...)`.
 
-## Getting Started
+The **CC** menu in the app bar sets whether YouTube captions start on and whether the CC button is shown.
 
-This project is a starting point for a Flutter application.
+Run it from this folder:
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter run
+```

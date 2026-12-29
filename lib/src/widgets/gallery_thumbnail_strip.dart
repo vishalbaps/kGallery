@@ -10,6 +10,10 @@ import '../utils/image_source.dart';
 
 /// Internal widget for displaying the scrollable thumbnail strip.
 class GalleryThumbnailStrip extends StatefulWidget {
+  /// Whether the thumbnails are shown. When `false` only the seekbar (for
+  /// playable items) remains.
+  final bool showThumbnails;
+
   /// Whether haptic feedback is enabled.
   final bool enableHapticFeedback;
 
@@ -25,6 +29,9 @@ class GalleryThumbnailStrip extends StatefulWidget {
   /// Notifier for the currently active YouTube player (youtube items).
   final ValueNotifier<YoutubePlayerController?> activeYoutubeNotifier;
 
+  /// Buttons of the active item, shown at the end of the seekbar in landscape.
+  final ValueNotifier<WidgetBuilder?> seekbarActionsNotifier;
+
   /// Theme used to style the seekbar colors.
   final GalleryTheme theme;
 
@@ -37,7 +44,9 @@ class GalleryThumbnailStrip extends StatefulWidget {
     required this.pageController,
     required this.activePlayerNotifier,
     required this.activeYoutubeNotifier,
+    required this.seekbarActionsNotifier,
     required this.theme,
+    this.showThumbnails = true,
     this.thumbProgressWidget,
     this.cacheManager,
   });
@@ -60,6 +69,21 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
   @override
   void initState() {
     super.initState();
+    _jumpToCurrentAfterLayout();
+  }
+
+  @override
+  void didUpdateWidget(GalleryThumbnailStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showThumbnails != widget.showThumbnails) {
+      // The list is removed while hidden, so a drag in progress never ends and
+      // the new list starts at offset 0.
+      _isUserDragging = false;
+      if (widget.showThumbnails) _jumpToCurrentAfterLayout();
+    }
+  }
+
+  void _jumpToCurrentAfterLayout() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final state = context.read<GalleryBloc>().state;
@@ -139,9 +163,10 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
                 final bool showSeekbar =
                     hasSeekbar && (player != null || ytController != null);
                 const double seekbarHeight = 40.0;
-                final double totalHeight = dimensions.height +
-                    bottomPadding +
-                    (showSeekbar ? seekbarHeight : 0.0);
+                final double totalHeight =
+                    (widget.showThumbnails ? dimensions.height : 0.0) +
+                        bottomPadding +
+                        (showSeekbar ? seekbarHeight : 0.0);
 
                 return AnimatedPositioned(
                   duration: const Duration(milliseconds: 300),
@@ -156,159 +181,176 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
                     child: Container(
                       decoration: BoxDecoration(
                           color: widget.theme.thumbnailStripColor),
-                      child: Column(
-                        children: [
-                          if (showSeekbar)
-                            SizedBox(
-                              height: seekbarHeight,
-                              child: ytController != null
-                                  ? _buildYoutubeSeekbar(
-                                      ytController, widget.theme)
-                                  : _buildSeekbar(player!, widget.theme),
-                            ),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(bottom: bottomPadding),
-                              child: NotificationListener<ScrollNotification>(
-                                onNotification: (notification) {
-                                  if (notification is ScrollStartNotification &&
-                                      notification.dragDetails != null) {
-                                    _isUserDragging = true;
-                                  } else if (notification
-                                      is ScrollEndNotification) {
-                                    _isUserDragging = false;
-                                    _scrollToThumbnail(state.currentIndex,
-                                        animate: true);
-                                  } else if (notification
-                                          is ScrollUpdateNotification &&
-                                      _isUserDragging) {
-                                    final double itemFullWidth =
-                                        dimensions.unselectedSize +
-                                            dimensions.spacing;
-                                    int centerIndex =
-                                        (notification.metrics.pixels /
-                                                itemFullWidth)
-                                            .round();
-                                    if (centerIndex >= 0 &&
-                                        centerIndex < state.items.length) {
-                                      if (_lastHapticIndex != centerIndex) {
-                                        _lastHapticIndex = centerIndex;
-                                        if (widget.enableHapticFeedback) {
-                                          HapticFeedback.selectionClick();
+                      // Lay out at the final height so the seekbar doesn't
+                      // overflow while the panel animates to it.
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minHeight: totalHeight,
+                        maxHeight: totalHeight,
+                        child: Column(
+                          children: [
+                            if (showSeekbar)
+                              SizedBox(
+                                height: seekbarHeight,
+                                child: ytController != null
+                                    ? _buildYoutubeSeekbar(
+                                        ytController, widget.theme)
+                                    : _buildSeekbar(player!, widget.theme),
+                              ),
+                            if (widget.showThumbnails)
+                              Expanded(
+                                child: Padding(
+                                  padding:
+                                      EdgeInsets.only(bottom: bottomPadding),
+                                  child:
+                                      NotificationListener<ScrollNotification>(
+                                    onNotification: (notification) {
+                                      if (notification
+                                              is ScrollStartNotification &&
+                                          notification.dragDetails != null) {
+                                        _isUserDragging = true;
+                                      } else if (notification
+                                          is ScrollEndNotification) {
+                                        _isUserDragging = false;
+                                        _scrollToThumbnail(state.currentIndex,
+                                            animate: true);
+                                      } else if (notification
+                                              is ScrollUpdateNotification &&
+                                          _isUserDragging) {
+                                        final double itemFullWidth =
+                                            dimensions.unselectedSize +
+                                                dimensions.spacing;
+                                        int centerIndex =
+                                            (notification.metrics.pixels /
+                                                    itemFullWidth)
+                                                .round();
+                                        if (centerIndex >= 0 &&
+                                            centerIndex < state.items.length) {
+                                          if (_lastHapticIndex != centerIndex) {
+                                            _lastHapticIndex = centerIndex;
+                                            if (widget.enableHapticFeedback) {
+                                              HapticFeedback.selectionClick();
+                                            }
+                                            widget.pageController
+                                                .jumpToPage(centerIndex);
+                                            context.read<GalleryBloc>().add(
+                                                  GalleryIndexChanged(
+                                                      centerIndex),
+                                                );
+                                          }
                                         }
-                                        widget.pageController
-                                            .jumpToPage(centerIndex);
-                                        context.read<GalleryBloc>().add(
-                                              GalleryIndexChanged(centerIndex),
-                                            );
                                       }
-                                    }
-                                  }
-                                  return false;
-                                },
-                                child: ListView.builder(
-                                  controller: _scrollController,
-                                  scrollDirection: Axis.horizontal,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: (screenWidth -
-                                            dimensions.unselectedSize -
-                                            dimensions.spacing) /
-                                        2,
-                                  ),
-                                  itemCount: state.items.length,
-                                  itemBuilder: (context, index) {
-                                    final isSelected =
-                                        index == state.currentIndex;
-                                    return GestureDetector(
-                                      onTap: () {
-                                        if (widget.enableHapticFeedback) {
-                                          HapticFeedback.lightImpact();
-                                        }
-                                        widget.pageController.animateToPage(
-                                          index,
-                                          duration:
-                                              const Duration(milliseconds: 300),
-                                          curve: Curves.easeInOut,
-                                        );
-                                        context.read<GalleryBloc>().add(
-                                              GalleryIndexChanged(index),
+                                      return false;
+                                    },
+                                    child: ListView.builder(
+                                      controller: _scrollController,
+                                      scrollDirection: Axis.horizontal,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: (screenWidth -
+                                                dimensions.unselectedSize -
+                                                dimensions.spacing) /
+                                            2,
+                                      ),
+                                      itemCount: state.items.length,
+                                      itemBuilder: (context, index) {
+                                        final isSelected =
+                                            index == state.currentIndex;
+                                        return GestureDetector(
+                                          onTap: () {
+                                            if (widget.enableHapticFeedback) {
+                                              HapticFeedback.lightImpact();
+                                            }
+                                            widget.pageController.animateToPage(
+                                              index,
+                                              duration: const Duration(
+                                                  milliseconds: 300),
+                                              curve: Curves.easeInOut,
                                             );
-                                      },
-                                      child: SizedBox(
-                                        width: dimensions.unselectedSize +
-                                            dimensions.spacing,
-                                        child: Center(
-                                          child: AnimatedContainer(
-                                            duration: const Duration(
-                                                milliseconds: 250),
-                                            curve: Curves.easeOutBack,
-                                            width: isSelected
-                                                ? dimensions.selectedSize
-                                                : dimensions.unselectedSize,
-                                            height: isSelected
-                                                ? dimensions.selectedSize
-                                                : dimensions.unselectedSize,
-                                            decoration: BoxDecoration(
-                                              border: isSelected
-                                                  ? Border.all(
-                                                      color: Colors.white,
-                                                      width: 3)
-                                                  : null,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                dimensions.unselectedSize * 0.2,
-                                              ),
-                                            ),
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                dimensions.unselectedSize *
-                                                    0.15,
-                                              ),
-                                              child: Stack(
-                                                fit: StackFit.expand,
-                                                children: [
-                                                  _buildThumbnail(
-                                                    state.items[index],
-                                                    dimensions,
-                                                  ),
-                                                  if (state.items[index].type !=
-                                                      GalleryItemType.image)
-                                                    Positioned(
-                                                      left: 4,
-                                                      bottom: 4,
-                                                      child: Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .all(1),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: Colors.black
-                                                              .withValues(
-                                                                  alpha: 0.5),
-                                                          shape:
-                                                              BoxShape.circle,
-                                                        ),
-                                                        child: const Icon(
-                                                          Icons.play_arrow,
-                                                          size: 10,
+                                            context.read<GalleryBloc>().add(
+                                                  GalleryIndexChanged(index),
+                                                );
+                                          },
+                                          child: SizedBox(
+                                            width: dimensions.unselectedSize +
+                                                dimensions.spacing,
+                                            child: Center(
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                    milliseconds: 250),
+                                                curve: Curves.easeOutBack,
+                                                width: isSelected
+                                                    ? dimensions.selectedSize
+                                                    : dimensions.unselectedSize,
+                                                height: isSelected
+                                                    ? dimensions.selectedSize
+                                                    : dimensions.unselectedSize,
+                                                decoration: BoxDecoration(
+                                                  border: isSelected
+                                                      ? Border.all(
                                                           color: Colors.white,
-                                                        ),
+                                                          width: 3)
+                                                      : null,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    dimensions.unselectedSize *
+                                                        0.2,
+                                                  ),
+                                                ),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    dimensions.unselectedSize *
+                                                        0.15,
+                                                  ),
+                                                  child: Stack(
+                                                    fit: StackFit.expand,
+                                                    children: [
+                                                      _buildThumbnail(
+                                                        state.items[index],
+                                                        dimensions,
                                                       ),
-                                                    ),
-                                                ],
+                                                      if (state.items[index]
+                                                              .type !=
+                                                          GalleryItemType.image)
+                                                        Positioned(
+                                                          left: 4,
+                                                          bottom: 4,
+                                                          child: Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .all(1),
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: Colors
+                                                                  .black
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.5),
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                            ),
+                                                            child: const Icon(
+                                                              Icons.play_arrow,
+                                                              size: 10,
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                        );
+                                      },
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -321,9 +363,34 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
     );
   }
 
+  /// Keeps the seekbar clear of a side notch, island or cutout in landscape.
+  EdgeInsets _seekbarPadding() {
+    final safeArea = MediaQuery.of(context).padding;
+    return EdgeInsets.only(
+      left: safeArea.left + 16,
+      right: safeArea.right + 16,
+    );
+  }
+
+  /// The active item's fullscreen (and captions) buttons, in landscape only;
+  /// in portrait they sit over the video frame.
+  Widget _buildSeekbarActions() {
+    final size = MediaQuery.of(context).size;
+    final state = context.read<GalleryBloc>().state;
+    if (size.width <= size.height ||
+        state.offlineItems.contains(state.currentIndex)) {
+      return const SizedBox.shrink();
+    }
+    return ValueListenableBuilder<WidgetBuilder?>(
+      valueListenable: widget.seekbarActionsNotifier,
+      builder: (context, builder, _) =>
+          builder?.call(context) ?? const SizedBox.shrink(),
+    );
+  }
+
   Widget _buildSeekbar(Player player, GalleryTheme theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: _seekbarPadding(),
       child: Row(
         children: [
           StreamBuilder<Duration>(
@@ -375,6 +442,7 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
               );
             },
           ),
+          _buildSeekbarActions(),
         ],
       ),
     );
@@ -385,7 +453,7 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
     GalleryTheme theme,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: _seekbarPadding(),
       child: AnimatedBuilder(
         animation: controller,
         builder: (context, _) {
@@ -417,6 +485,7 @@ class _GalleryThumbnailStripState extends State<GalleryThumbnailStrip> {
                 _formatDuration(duration),
                 style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
+              _buildSeekbarActions(),
             ],
           );
         },

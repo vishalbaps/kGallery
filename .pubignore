@@ -11,6 +11,10 @@
 build/
 .dart_tool/
 
+# FVM: pinned Flutter version and local SDK links (contributors only)
+.fvm/
+.fvmrc
+
 # Screenshots are referenced in README.md via absolute
 # raw.githubusercontent.com/.../main/screenshots/... URLs, so pub.dev renders
 # them straight from GitHub — no need to bundle them (~8 MB of the archive).
