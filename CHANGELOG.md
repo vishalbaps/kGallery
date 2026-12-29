@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Change**: On phones in landscape the thumbnail strip is now hidden, so the photo and its caption get the limited height. The top bar, caption, and video/audio seekbar stay; tapping still hides everything. Portrait and tablets are unchanged. Pass `showThumbnailsInLandscape: true` to `KGallery` or `KGallery.show(...)` to keep the strip.
+- **Fix**: In landscape the caption, top bar buttons, and seekbar no longer sit behind the iPhone Dynamic Island or notch, or an Android camera cutout. They now respect the left and right safe areas.
+- **Fix**: In landscape the fullscreen button (and the YouTube CC button) now sits at the end of the seekbar row, after the duration. Previously it was hidden and untappable under the thumbnail strip. Portrait keeps it over the video.
+
 ## 1.1.6
 
 - **Fix**: YouTube videos no longer start with captions on. Captions are now off by default and stay off even when the uploader set a default caption track or the WebView remembered an earlier caption choice. Previously the player only asked YouTube not to *force* captions, so they still appeared for those videos and there was no way to turn them off.

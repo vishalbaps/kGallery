@@ -39,6 +39,9 @@ class GalleryYoutubeItem extends StatefulWidget {
   final GalleryItem item;
   final int index;
   final ValueNotifier<YoutubePlayerController?> activeYoutubeNotifier;
+
+  /// Where this item publishes its landscape seekbar buttons while active.
+  final ValueNotifier<WidgetBuilder?> seekbarActionsNotifier;
   final GalleryBloc galleryBloc;
   final GalleryOfflineBuilder? offlineBuilder;
   final GalleryTheme? theme;
@@ -61,6 +64,7 @@ class GalleryYoutubeItem extends StatefulWidget {
     required this.item,
     required this.index,
     required this.activeYoutubeNotifier,
+    required this.seekbarActionsNotifier,
     required this.galleryBloc,
     required this.youtubeCaptionsNotifier,
     this.offlineBuilder,
@@ -187,6 +191,7 @@ class _GalleryYoutubeItemState extends State<GalleryYoutubeItem>
     _controller = c;
     c.addListener(_listener);
     widget.activeYoutubeNotifier.value = c;
+    widget.seekbarActionsNotifier.value = _buildSeekbarActions;
 
     if (mounted) setState(() {});
   }
@@ -350,12 +355,15 @@ class _GalleryYoutubeItemState extends State<GalleryYoutubeItem>
     c.dispose();
 
     final notifier = widget.activeYoutubeNotifier;
+    final actions = widget.seekbarActionsNotifier;
     if (fromDispose) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (notifier.value == c) notifier.value = null;
+        if (actions.value == _buildSeekbarActions) actions.value = null;
       });
     } else {
       if (notifier.value == c) notifier.value = null;
+      if (actions.value == _buildSeekbarActions) actions.value = null;
       if (mounted) setState(() {});
     }
   }
@@ -516,6 +524,21 @@ class _GalleryYoutubeItemState extends State<GalleryYoutubeItem>
           );
         },
       ),
+    );
+  }
+
+  /// Captions and fullscreen buttons for the seekbar row, used in landscape.
+  Widget _buildSeekbarActions(BuildContext context) {
+    if (_controller == null) return const SizedBox.shrink();
+    return GallerySeekbarFullscreenButton(
+      onTap: _enterFullscreen,
+      leading: widget.showYoutubeCaptionToggle
+          ? GalleryYoutubeCaptionsButton(
+              captionsEnabled: widget.youtubeCaptionsNotifier,
+              onTap: _toggleCaptions,
+              framed: false,
+            )
+          : null,
     );
   }
 

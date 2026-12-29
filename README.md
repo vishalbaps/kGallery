@@ -229,6 +229,7 @@ Navigator.of(context).push(
 | `youtubeCaptionsEnabled` | `bool` | `false` | Whether YouTube items start with captions shown. Enforced even for videos whose uploader set captions on by default. With `showYoutubeCaptionToggle`, the viewer's choice lasts for the rest of the gallery session; each new gallery starts from this value. |
 | `youtubeCaptionLanguage` | `String` | `'en'` | Preferred caption language (ISO 639-1, e.g. `es`; regional codes such as `pt-BR` also work) used when captions are on. Falls back to YouTube's default track when the video doesn't offer it. |
 | `showYoutubeCaptionToggle` | `bool` | `false` | Shows a CC button on YouTube items, inline and in fullscreen, to turn captions on or off. While `false`, captions always follow `youtubeCaptionsEnabled`. |
+| `showThumbnailsInLandscape` | `bool` | `false` | Shows the thumbnail strip on phones in landscape. While `false`, only the thumbnails are hidden there; the top bar, caption, and seekbar stay. Portrait and tablets always show the strip. |
 
 ### `GalleryTheme` fields
 

@@ -35,6 +35,9 @@ class GalleryImageViewer extends StatefulWidget {
   final bool enableSwipeToDismiss;
   final ValueNotifier<Player?> activePlayerNotifier;
   final ValueNotifier<YoutubePlayerController?> activeYoutubeNotifier;
+
+  /// Where the active item publishes its landscape seekbar buttons.
+  final ValueNotifier<WidgetBuilder?> seekbarActionsNotifier;
   final void Function(int currentIndex)? onClose;
   final GalleryOfflineBuilder? offlineBuilder;
   final GalleryTheme? theme;
@@ -66,6 +69,7 @@ class GalleryImageViewer extends StatefulWidget {
     required this.enableSwipeToDismiss,
     required this.activePlayerNotifier,
     required this.activeYoutubeNotifier,
+    required this.seekbarActionsNotifier,
     required this.youtubeCaptionsNotifier,
     this.onClose,
     this.offlineBuilder,
@@ -400,6 +404,7 @@ class _GalleryImageViewerState extends State<GalleryImageViewer> with SingleTick
                 item: item,
                 index: index,
                 activePlayerNotifier: widget.activePlayerNotifier,
+                seekbarActionsNotifier: widget.seekbarActionsNotifier,
                 galleryBloc: bloc,
                 offlineBuilder: widget.offlineBuilder,
                 theme: widget.theme,
@@ -431,6 +436,7 @@ class _GalleryImageViewerState extends State<GalleryImageViewer> with SingleTick
                 item: item,
                 index: index,
                 activeYoutubeNotifier: widget.activeYoutubeNotifier,
+                seekbarActionsNotifier: widget.seekbarActionsNotifier,
                 galleryBloc: bloc,
                 offlineBuilder: widget.offlineBuilder,
                 theme: widget.theme,
