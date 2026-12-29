@@ -36,6 +36,9 @@ analysis_benchmark.json
 # packages file containing multi-root paths
 .packages.generated
 
+# FVM: the pinned version is in .fvmrc (tracked); .fvm/ holds local SDK links
+.fvm/
+
 # Flutter/Dart/Pub related
 **/doc/api/
 .dart_tool/
